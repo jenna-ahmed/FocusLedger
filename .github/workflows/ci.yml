@@ -1,0 +1,38 @@
+
+name: FocusLedger CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "fix/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  repository-check:
+    name: Repository Bootstrap Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Check repository structure
+        run: |
+          test -f README.md
+          test -f requirements.txt
+          test -f .gitignore
+          echo "FocusLedger repository is ready for development."
