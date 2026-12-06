@@ -1,0 +1,13 @@
+# FocusLedger — Study Streak & Pomodoro Tracker
+#
+# Runtime Dependencies:
+#   NONE — runs exclusively on the Python 3.9+ standard library
+#   (http.server, json, zoneinfo, datetime, hashlib, hmac, secrets, unittest).
+#   No database drivers, no SQL/ORM, and no heavy web frameworks required.
+#
+# Optional Development, Testing & CI Tools (install with: pip install -r requirements.txt):
+pytest>=8.0.0
+pytest-cov>=5.0.0
+ruff>=0.6.0
+flake8>=7.0.0
+pylint>=3.2.0
