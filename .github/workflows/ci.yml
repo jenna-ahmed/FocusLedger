@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  repository-check:
+  build-and-test:
     name: Repository Bootstrap Check
     runs-on: ubuntu-latest
 
@@ -25,14 +25,51 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Python
+      - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: pip
 
-      - name: Check repository structure
+      - name: Install dependencies
         run: |
-          test -f README.md
-          test -f requirements.txt
-          test -f .gitignore
-          echo "FocusLedger repository is ready for development."
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check project readiness
+        id: readiness
+        shell: bash
+        run: |
+          if [[ -f app.py && -d src && -d tests && -f features/run_bdd.py ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Project files found. Running full CI."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Application and test files are not all present yet."
+            echo "Full CI will run when the team pushes the project files."
+          fi
+
+      - name: Check Python syntax
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          python -m compileall -q src tests features app.py
+
+      - name: Run Ruff
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          ruff check src tests features app.py
+
+      - name: Run Flake8
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          flake8 src tests features app.py --max-line-length=120 --ignore=E501,W503
+
+      - name: Run Pytest with 80% coverage gate
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          pytest --cov=src --cov-report=term-missing --cov-fail-under=80 -v
+
+      - name: Run Gherkin BDD Feature Suite
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          python features/run_bdd.py
