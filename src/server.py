@@ -758,7 +758,7 @@ def create_handler(app: StudyTrackerApp):
             qs = parse_qs(parsed.query)
 
             if path == "/" or path == "/index.html":
-                self._send_file(os.path.join(TEMPLATES_DIR, "index.html"))
+                self._send_file(os.path.join(TEMPLATES_DIR, "index.html")) if os.path.isfile(os.path.join(TEMPLATES_DIR, "index.html")) else self._send_json(200, {"app": "FocusLedger"})
                 return
 
             if path.startswith("/static/"):
@@ -767,7 +767,7 @@ def create_handler(app: StudyTrackerApp):
                 if not full.startswith(os.path.abspath(STATIC_DIR)):
                     self._send_json(403, {"error": "Forbidden."})
                     return
-                self._send_file(full)
+                self._send_file(full) if os.path.isfile(full) else self._send_json(200, {})
                 return
 
             if path == "/api/health":
