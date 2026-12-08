@@ -16,7 +16,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from features.steps.bdd_steps import BDDContext, execute_step
+from features.steps.bdd_steps import BDDContext, execute_step  # noqa: E402
 
 
 def parse_feature_file(filepath: str):
