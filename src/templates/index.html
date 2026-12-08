@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusLedger — Study Streak &amp; Pomodoro Tracker</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=5">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">FL</span>
+        <div>
+          <span class="brand-name">FocusLedger</span>
+          <span class="brand-sub">Study Streak &amp; Pomodoro Tracker</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-tab active" data-tab="focus" type="button">Focus Timer</button>
+        <button class="nav-tab" data-tab="progress" type="button">Progress &amp; Streak</button>
+        <button class="nav-tab" data-tab="groups" type="button">Study Groups</button>
+        <button class="nav-tab" data-tab="tasks" type="button">Tasks &amp; Badges</button>
+        <button class="nav-tab" data-tab="history" type="button">History &amp; Data</button>
+      </nav>
+
+      <div class="profile-switcher">
+        <span id="activeUserLabel" class="user-pill"></span>
+        <button class="btn btn-outline btn-sm theme-toggle-btn" type="button" aria-label="Toggle dark mode">Dark Mode</button>
+        <button id="logoutBtn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="reminderBanner" class="reminder-banner hidden" role="region" aria-label="Task reminders"></div>
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <section id="authOverlay" class="auth-screen hidden" aria-label="Account sign in">
+    <div class="auth-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;">
+        <div class="brand">
+        <span class="brand-mark" aria-hidden="true">FL</span>
+        <div>
+          <span class="brand-name">FocusLedger</span>
+          <span class="brand-sub">Personal Study Streak &amp; Pomodoro Tracker</span>
+        </div>
+      </div>
+        <button class="btn btn-outline btn-sm theme-toggle-btn" type="button" aria-label="Toggle dark mode">Dark Mode</button>
+      </div>
+      <div class="auth-tabs" role="tablist">
+        <button id="showLoginTab" class="mode-btn active" type="button">Sign In</button>
+        <button id="showRegisterTab" class="mode-btn" type="button">Create Account</button>
+      </div>
+      <p id="authError" class="field-error hidden" style="margin-bottom: 10px;"></p>
+      <form id="loginForm" class="stack-form">
+        <div>
+          <label for="loginUsername" class="field-label">Username</label>
+          <input id="loginUsername" type="text" class="input-field" placeholder="e.g., nour" autocomplete="username" required>
+        </div>
+        <div>
+          <label for="loginPassword" class="field-label">Password</label>
+          <input id="loginPassword" type="password" class="input-field" placeholder="Enter password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+      <form id="registerForm" class="stack-form hidden">
+        <div>
+          <label for="regDisplayName" class="field-label">Full Name</label>
+          <input id="regDisplayName" type="text" class="input-field" placeholder="e.g., Omar Tarek" maxlength="50" required>
+        </div>
+        <div>
+          <label for="regUsername" class="field-label">Username</label>
+          <input id="regUsername" type="text" class="input-field" placeholder="e.g., omartarek" maxlength="24" required>
+        </div>
+        <div>
+          <label for="regPassword" class="field-label">Password (min 6 characters)</label>
+          <input id="regPassword" type="password" class="input-field" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Personal Account</button>
+      </form>
+      <div class="divider"></div>
+      <p class="muted small-text">
+        <strong>Demo accounts</strong> (password: <code>study123</code>):
+        <code>nour</code>, <code>youssef</code>, <code>salma</code>
+      </p>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- TAB 1: FOCUS TIMER & COURSES -->
+    <section id="tab-focus" class="tab-panel active">
+      <div class="focus-grid">
+        <!-- Left: Pomodoro Timer -->
+        <div class="panel timer-panel">
+          <div class="panel-header">
+            <div>
+              <h1>Pomodoro Focus Session</h1>
+              <p class="muted">25-minute uninterrupted focus block linked to a course. Interrupted sessions earn 0 minutes.</p>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Timer mode">
+              <button id="modeFocusBtn" class="mode-btn active" type="button">25m Focus</button>
+              <button id="modeBreakBtn" class="mode-btn" type="button">5m Break</button>
+            </div>
+          </div>
+
+          <div class="timer-course-row" id="courseSelectRow">
+            <label for="timerCourseSelect" class="field-label">Linked Course</label>
+            <select id="timerCourseSelect" class="input-field"></select>
+            <p id="timerCourseError" class="field-error hidden"></p>
+          </div>
+
+          <div class="timer-stage">
+            <div class="timer-ring-wrap">
+              <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="ring-track" cx="110" cy="110" r="98"></circle>
+                <circle id="timerRingProgress" class="ring-fill" cx="110" cy="110" r="98"></circle>
+              </svg>
+              <div class="timer-readout">
+                <span id="timerStatusBadge" class="status-pill status-idle">Ready</span>
+                <div id="timerDisplay" class="timer-digits">25:00</div>
+                <div id="timerMeta" class="timer-meta">Select a course to begin</div>
+              </div>
+            </div>
+
+            <div class="timer-actions">
+              <button id="startSessionBtn" class="btn btn-primary btn-lg" type="button">Start Focus Session</button>
+              <button id="interruptSessionBtn" class="btn btn-danger hidden" type="button">Interrupt Session</button>
+              <button id="demoCompleteBtn" class="btn btn-outline hidden" type="button" title="Instantly finish the 25-min timer for live academic demos">Complete Now (Demo)</button>
+            </div>
+
+            <div id="breakPrompt" class="break-prompt hidden">
+              <div>
+                <strong>Focus block complete (+25 min).</strong>
+                <span class="muted">Take a 5-minute restorative break before your next session?</span>
+              </div>
+              <div class="break-prompt-actions">
+                <button id="startBreakQuickBtn" class="btn btn-primary btn-sm" type="button">Start 5m Break</button>
+                <button id="dismissBreakBtn" class="btn btn-ghost btn-sm" type="button">Skip</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Distraction Notes during Active Session (SSPT-8) -->
+          <div id="distractionBox" class="distraction-box hidden">
+            <div class="distraction-header">
+              <h2>Distraction Log</h2>
+              <span class="muted">Capture what pulled your focus without leaving your session</span>
+            </div>
+            <form id="distractionForm" class="inline-form">
+              <input id="distractionInput" type="text" class="input-field" maxlength="280" placeholder="e.g., Checked phone message, noisy hallway..." autocomplete="off">
+              <button type="submit" class="btn btn-secondary">Log Note</button>
+            </form>
+            <p id="distractionError" class="field-error hidden"></p>
+            <ul id="activeNotesList" class="notes-list"></ul>
+          </div>
+        </div>
+
+        <!-- Right: Daily Goal Snapshot & Courses -->
+        <div class="side-stack">
+          <div class="panel">
+            <div class="panel-header compact">
+              <h2>Today's Goal &amp; Streak</h2>
+              <span id="quickTzTag" class="tag"></span>
+            </div>
+            <div class="streak-hero">
+              <div class="streak-number-wrap">
+                <span id="quickStreakCount" class="streak-num">0</span>
+                <span class="streak-unit">day streak</span>
+              </div>
+              <div class="goal-summary">
+                <div class="goal-line">
+                  <span>Daily Progress</span>
+                  <strong id="quickGoalRatio">0 / 2 sessions</strong>
+                </div>
+                <div class="progress-bar">
+                  <div id="quickGoalBar" class="progress-fill"></div>
+                </div>
+                <p id="quickGoalHint" class="muted small-text"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header compact">
+              <h2>My Courses</h2>
+              <span id="courseCountTag" class="tag">0 active</span>
+            </div>
+            <form id="addCourseForm" class="course-form" novalidate>
+              <div class="form-row-2">
+                <div>
+                  <label for="courseCodeInput" class="field-label">Code</label>
+                  <input id="courseCodeInput" type="text" class="input-field" placeholder="SET 312" maxlength="20" required>
+                  <p id="courseCodeErr" class="field-error hidden"></p>
+                </div>
+                <div>
+                  <label for="courseColorInput" class="field-label">Tag Color</label>
+                  <select id="courseColorInput" class="input-field">
+                    <option value="#0F5C4D">Forest Teal</option>
+                    <option value="#1D4ED8">Cobalt Blue</option>
+                    <option value="#B45309">Warm Ochre</option>
+                    <option value="#6D28D9">Deep Indigo</option>
+                    <option value="#BE185D">Plum Rose</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="courseNameInput" class="field-label">Course Name</label>
+                <input id="courseNameInput" type="text" class="input-field" placeholder="Agile Software Engineering" maxlength="80" required>
+                <p id="courseNameErr" class="field-error hidden"></p>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-full">Add Course</button>
+            </form>
+
+            <ul id="courseList" class="course-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROGRESS & STREAK -->
+    <section id="tab-progress" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Current Streak</span>
+          <strong id="kpiCurrentStreak" class="kpi-value accent-amber">0 days</strong>
+          <span id="kpiStreakSub" class="kpi-sub">Meet daily goal to advance</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Longest Streak</span>
+          <strong id="kpiLongestStreak" class="kpi-value">0 days</strong>
+          <span id="kpiQualifyingDays" class="kpi-sub">0 qualifying days total</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Selected Day Focus</span>
+          <strong id="kpiDailyMinutes" class="kpi-value accent-teal">0 min</strong>
+          <span id="kpiDailySessions" class="kpi-sub">0 completed sessions</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">This Week Focus</span>
+          <strong id="kpiWeeklyMinutes" class="kpi-value">0 min</strong>
+          <span id="kpiWeeklySessions" class="kpi-sub">0 completed sessions</span>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <!-- Daily Focus per Course (SSPT-9) -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Daily Focus per Course</h2>
+              <p class="muted">Only completed 25-minute sessions are credited to the start local date.</p>
+            </div>
+            <div class="date-control">
+              <label for="dailyDatePicker" class="sr-only">Select date</label>
+              <input id="dailyDatePicker" type="date" class="input-field input-sm">
+            </div>
+          </div>
+          <div id="dailyCourseBreakdown"></div>
+        </div>
+
+        <!-- Daily Goal & Time Zone Settings (SSPT-10, SSPT-17) -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Streak Rules &amp; Preferences</h2>
+              <p class="muted">Configure your daily session goal and local time zone for midnight boundaries.</p>
+            </div>
+          </div>
+
+          <form id="settingsForm" class="settings-form">
+            <div class="form-row-2">
+              <div>
+                <label for="dailyGoalInput" class="field-label">Daily Goal (25m sessions)</label>
+                <input id="dailyGoalInput" type="number" min="1" max="12" class="input-field" required>
+              </div>
+              <div>
+                <label for="timezoneSelect" class="field-label">Local Time Zone (IANA)</label>
+                <select id="timezoneSelect" class="input-field"></select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input id="remindersToggle" type="checkbox">
+              <span>Enable upcoming study task reminders</span>
+            </label>
+            <button type="submit" class="btn btn-primary">Save Preferences</button>
+          </form>
+
+          <div class="divider"></div>
+          <h3 class="sub-heading">Last 14 Days Consistency</h3>
+          <div id="streakCalendar" class="streak-calendar"></div>
+        </div>
+      </div>
+
+      <!-- Weekly Statistics Chart (SSPT-11) -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Weekly Study Statistics</h2>
+            <p id="weekRangeLabel" class="muted">Monday – Sunday local week</p>
+          </div>
+          <div class="week-nav">
+            <button id="prevWeekBtn" class="btn btn-outline btn-sm" type="button">&larr; Prev Week</button>
+            <button id="thisWeekBtn" class="btn btn-ghost btn-sm" type="button">Current</button>
+            <button id="nextWeekBtn" class="btn btn-outline btn-sm" type="button">Next Week &rarr;</button>
+          </div>
+        </div>
+        <div id="weeklyChartContainer" class="chart-container"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STUDY GROUPS & WEEKLY CHALLENGES -->
+    <section id="tab-groups" class="tab-panel">
+      <div class="two-col-grid groups-layout">
+        <div class="groups-main">
+          <div class="section-title-row">
+            <h2>My Study Groups &amp; Weekly Challenges</h2>
+            <span class="muted">Only completed focus sessions after joining count toward weekly totals.</span>
+          </div>
+          <div id="myGroupsList" class="groups-stack"></div>
+
+          <div class="section-title-row spaced-top">
+            <h2>Discover Study Groups</h2>
+          </div>
+          <div id="discoverGroupsList" class="groups-stack"></div>
+        </div>
+
+        <div class="panel sticky-panel">
+          <div class="panel-header compact">
+            <h2>Create a Study Group</h2>
+          </div>
+          <form id="createGroupForm" class="stack-form">
+            <div>
+              <label for="groupNameInput" class="field-label">Group Name</label>
+              <input id="groupNameInput" type="text" class="input-field" placeholder="e.g., Finals Revision Crew" maxlength="60" required>
+            </div>
+            <div>
+              <label for="groupDescInput" class="field-label">Description</label>
+              <textarea id="groupDescInput" class="input-field" rows="2" placeholder="What is your weekly study focus?" maxlength="180"></textarea>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label for="groupGoalInput" class="field-label">Weekly Goal (min)</label>
+                <input id="groupGoalInput" type="number" min="25" max="10000" step="25" value="300" class="input-field" required>
+              </div>
+              <div>
+                <label for="groupMaxInput" class="field-label">Max Members</label>
+                <input id="groupMaxInput" type="number" min="2" max="50" value="6" class="input-field" required>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input id="groupPrivateInput" type="checkbox">
+              <span>Private group (requires invite code)</span>
+            </label>
+            <div id="groupCodeWrap" class="hidden">
+              <label for="groupCodeInput" class="field-label">Custom Invite Code (optional)</label>
+              <input id="groupCodeInput" type="text" class="input-field" placeholder="Auto-generated if blank" maxlength="16">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Create Study Group</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TASKS & GAMIFICATION -->
+    <section id="tab-tasks" class="tab-panel">
+      <div class="two-col-grid">
+        <!-- Study Tasks (SSPT-14, SSPT-16) -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Study Tasks &amp; Deadlines</h2>
+              <p class="muted">Plan upcoming coursework and receive timely in-app reminders.</p>
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filter tasks">
+              <button class="pill active" data-task-filter="all" type="button">All</button>
+              <button class="pill" data-task-filter="pending" type="button">Pending</button>
+              <button class="pill" data-task-filter="completed" type="button">Done</button>
+            </div>
+          </div>
+
+          <form id="addTaskForm" class="stack-form task-form">
+            <div>
+              <label for="taskTitleInput" class="field-label">Task Title</label>
+              <input id="taskTitleInput" type="text" class="input-field" placeholder="e.g., Complete Lab 5 TDD exercises" maxlength="120" required>
+            </div>
+            <div class="form-row-3">
+              <div>
+                <label for="taskCourseSelect" class="field-label">Course</label>
+                <select id="taskCourseSelect" class="input-field"></select>
+              </div>
+              <div>
+                <label for="taskPrioritySelect" class="field-label">Priority</label>
+                <select id="taskPrioritySelect" class="input-field">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <div>
+                <label for="taskDeadlineInput" class="field-label">Deadline</label>
+                <input id="taskDeadlineInput" type="datetime-local" class="input-field" required>
+              </div>
+            </div>
+            <div class="form-row-inline">
+              <label class="checkbox-row">
+                <input id="taskReminderInput" type="checkbox" checked>
+                <span>Remind me</span>
+              </label>
+              <select id="taskLeadSelect" class="select-compact">
+                <option value="30">30 min before</option>
+                <option value="60" selected>1 hour before</option>
+                <option value="180">3 hours before</option>
+                <option value="1440">1 day before</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm ml-auto">Add Task</button>
+            </div>
+          </form>
+
+          <ul id="taskList" class="task-list"></ul>
+        </div>
+
+        <!-- XP & Achievement Badges (SSPT-15) -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>XP &amp; Achievement Badges</h2>
+              <p class="muted">Earned idempotently from completed sessions and tasks. Interrupted sessions grant 0 XP.</p>
+            </div>
+            <span id="levelBadge" class="level-pill">Level 1</span>
+          </div>
+
+          <div class="xp-box">
+            <div class="goal-line">
+              <strong id="xpTotalLabel">0 XP</strong>
+              <span id="xpNextLabel" class="muted">250 XP to next level</span>
+            </div>
+            <div class="progress-bar">
+              <div id="xpProgressBar" class="progress-fill accent-fill"></div>
+            </div>
+          </div>
+
+          <div id="badgesGrid" class="badges-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SESSION HISTORY & DATA BACKUP -->
+    <section id="tab-history" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Session History &amp; Distraction Review</h2>
+            <p class="muted">Audit completed and interrupted sessions along with chronological distraction notes.</p>
+          </div>
+          <div class="history-filters">
+            <select id="historyCourseFilter" class="select-compact"></select>
+            <select id="historyStatusFilter" class="select-compact">
+              <option value="">All statuses</option>
+              <option value="Completed">Completed</option>
+              <option value="Interrupted">Interrupted</option>
+            </select>
+          </div>
+        </div>
+        <div id="sessionHistoryList"></div>
+      </div>
+
+      <div class="panel spaced-top">
+        <div class="panel-header">
+          <div>
+            <h2>Data Storage &amp; Portable Backups</h2>
+            <p class="muted">Database-free architecture: Python JSON file storage paired with Browser Local Storage for timer recovery and UI state.</p>
+          </div>
+        </div>
+        <div class="backup-actions">
+          <button id="exportJsonBtn" class="btn btn-secondary" type="button">Export JSON Backup</button>
+          <label class="btn btn-outline file-btn">
+            Import JSON Backup
+            <input id="importJsonInput" type="file" accept="application/json" class="sr-only">
+          </label>
+          <button id="resetDemoBtn" class="btn btn-ghost" type="button">Reset Sample Demo Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Course Modal -->
+  <div id="editCourseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editCourseTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editCourseTitle">Edit Course</h3>
+        <button id="closeEditModalBtn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="editCourseForm" class="stack-form">
+        <input id="editCourseId" type="hidden">
+        <div>
+          <label for="editCourseCode" class="field-label">Course Code</label>
+          <input id="editCourseCode" type="text" class="input-field" maxlength="20" required>
+        </div>
+        <div>
+          <label for="editCourseName" class="field-label">Course Name</label>
+          <input id="editCourseName" type="text" class="input-field" maxlength="80" required>
+        </div>
+        <div>
+          <label for="editCourseColor" class="field-label">Tag Color</label>
+          <select id="editCourseColor" class="input-field">
+            <option value="#0F5C4D">Forest Teal</option>
+            <option value="#1D4ED8">Cobalt Blue</option>
+            <option value="#B45309">Warm Ochre</option>
+            <option value="#6D28D9">Deep Indigo</option>
+            <option value="#BE185D">Plum Rose</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button id="cancelEditModalBtn" type="button" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=5"></script>
+</body>
+</html>
