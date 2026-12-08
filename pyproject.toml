@@ -1,0 +1,24 @@
+[project]
+name = "focusledger"
+version = "0.3.0"
+description = "FocusLedger - Study Streak & Pomodoro Tracker"
+requires-python = ">=3.10"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["tests/*", "features/*"]
+
+[tool.coverage.report]
+show_missing = true
